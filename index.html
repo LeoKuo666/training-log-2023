@@ -38,6 +38,15 @@
   .cross { color:var(--muted); }
   .callout { background:var(--panel); padding:14px 18px; margin:12px 0; }
   ul { padding-left:1.2em; }
+  .band { fill:transparent; } .band.hot { fill:rgba(217,105,42,.18); }
+  .dot { transition:r .15s; } .dot.hot { r:10px; stroke:var(--ink); stroke-width:2; }
+  .say { background:var(--panel); padding:12px 16px; margin:8px 0 16px; font-size:17px; }
+  details summary { cursor:pointer; color:var(--teal); padding:8px 0; }
+  .calc { background:#fff; border:1px solid var(--line); padding:16px 18px; }
+  .calc label { display:grid; grid-template-columns:8em 1fr 5em; gap:12px; align-items:center; margin:6px 0; }
+  .calc input { width:100%; accent-color:var(--teal); }
+  .calc output { font-weight:bold; }
+  .calc .total { font-size:26px; color:var(--teal); font-weight:bold; margin:12px 0 2px; }
   footer { color:var(--muted); font-size:13px; max-width:1000px; margin:0 auto; padding:0 24px 40px; }
 </style>
 </head>
@@ -66,7 +75,7 @@
   </div>
 
   <h2>每週運動分鐘</h2>
-  <p class="note">滑鼠移到長條上看數值。週值＝有效日（配戴 ≥ 10 小時）平均 × 7；有效日少於 4 天為缺值（軸下灰色短線）。虛線為中位數。</p>
+  <p class="note">滑鼠移到某一週，會顯示那週的運動、睡眠、靜止心率，下面的圖也會同時標出同一週。週值＝有效日（配戴 ≥ 10 小時）平均 × 7；有效日少於 4 天為缺值（軸下灰色短線）。虛線為中位數。</p>
   <div class="chart" id="weekly"></div>
 
   <h2>睡眠與靜止心率的每週變化</h2>
@@ -87,9 +96,26 @@
   <div class="chart" id="recovery"></div>
 
   <h2>訓練量與睡眠、靜止心率的關係</h2>
+  <h3>先看每一週：運動多的週，睡得比較多嗎？</h3>
+  <p class="note">一個點代表一週。滑鼠移到點上，看是哪一週。縱軸不從 0 開始，以看清差異。</p>
+  <div class="controls" id="scInd"></div>
+  <div class="controls" id="scHalf"></div>
+  <div class="legend"><span><i style="background:var(--blue)"></i>上半年</span><span><i style="background:var(--orange)"></i>下半年</span></div>
+  <div class="chart" id="scatter"></div>
+  <p class="say" id="scSay" aria-live="polite"></p>
+
+  <h3>再看關係有多強：按「扣掉月份的影響」看看會怎麼變</h3>
+  <p class="note">點是相關係數：0 代表沒關係，越往右代表越會一起變多。橫線是 95% 區間；<b>碰到中間的 0 線就變灰色，代表不能算數</b>。「扣掉月份」是只比同一個月裡的日子，排除「年初和年底本來就不同」的影響。</p>
+  <div class="controls" id="relInd"></div>
+  <div class="controls" id="relAdj"></div>
+  <div class="chart" id="relChart"></div>
+  <p class="say" id="relSay" aria-live="polite"></p>
+
+  <details open><summary>完整數字（12 項比較）</summary>
   <p class="note">排名相關（Spearman），括號為 95% 區間（以 7 天為一塊重抽樣）。灰字＝區間跨過 0。</p>
   <div id="relTable"></div>
   <p class="note" id="groups"></p>
+  </details>
 
   <h2>給自己的下個月課表建議</h2>
   <table>
@@ -101,6 +127,16 @@
     <tr><td>是否減量，依自己的疲勞感受判斷</td><td>本專題不製作疲勞指標</td></tr>
   </table>
   <p class="note">「一般原則」不是由本資料推出，使用前應查證來源。本頁不是醫療建議。</p>
+
+  <h3>課表試算</h3>
+  <p class="note">拉動滑桿，看這樣的課表一週共幾分鐘，和 2023 年的自己比較。只是換算，不是訓練處方。</p>
+  <div class="calc">
+    <label>每週幾天<input type="range" id="cDays" min="1" max="7" value="3"><output id="cDaysOut"></output></label>
+    <label>每次幾分鐘<input type="range" id="cMin" min="5" max="60" step="5" value="25"><output id="cMinOut"></output></label>
+    <div aria-live="polite"><p class="total" id="cTotal"></p><p id="cCompare" style="margin:0 0 8px"></p></div>
+    <div id="cBar"></div>
+    <p class="note" style="margin-bottom:0">2023 年的運動分鐘包含沒按運動紀錄的活動（例如快走），所以實際總量會比課表多一些。</p>
+  </div>
 
   <h2>這份分析不能回答什麼</h2>
   <ul>
@@ -150,6 +186,19 @@ function hover(target, box, html) {
   });
   target.addEventListener("mouseleave", () => tip.style.display = "none");
 }
+// 圖表連動：滑鼠移到某一週，所有圖同時標出同一週
+function weekTip(w) {
+  const f = (v, u) => v === null ? "缺值" : `<b>${v}</b> ${u}`;
+  return `${w.week} 起那週<br>運動 ${f(w.min === null ? null : Math.round(w.min), "分")}<br>睡眠 ${f(w.sleep, "小時")}<br>靜止心率 ${f(w.rhr, "次/分")}`;
+}
+function setWeek(i) {
+  document.querySelectorAll("[data-week]").forEach(e => e.classList.toggle("hot", e.dataset.week === String(i)));
+}
+function hoverWeek(target, box, i) {
+  hover(target, box, weekTip(DATA.weeks[i]));
+  target.addEventListener("mouseenter", () => setWeek(i));
+  target.addEventListener("mouseleave", () => setWeek(null));
+}
 function niceMax(v, step) { return Math.ceil(v / step) * step; }
 function axisY(svg, x0, x1, y, lo, hi, step, fmt) {
   for (let v = lo; v <= hi + 1e-9; v += step) {
@@ -188,12 +237,11 @@ document.getElementById("tiles").innerHTML = tiles.map(([b, s]) => `<div class="
   DATA.weeks.forEach((w, i) => {
     const x = L + i * slot + 1;
     if (w.min === null) {
-      const g = el("rect", { x, y: H - B + 3, width: slot - 2, height: 5, fill: C.muted }, svg);
-      hover(g, box, `${w.week} 起：缺值（有效 ${w.days} 天）`);
+      el("rect", { x, y: H - B + 3, width: slot - 2, height: 5, fill: C.muted }, svg);
     } else {
-      const g = el("rect", { x, y: y(w.min), width: slot - 2, height: y(0) - y(w.min), fill: C.blue, rx: 2 }, svg);
-      hover(g, box, `${w.week} 起：<b>${Math.round(w.min)} 分</b>（有效 ${w.days} 天）`);
+      el("rect", { x, y: y(w.min), width: slot - 2, height: y(0) - y(w.min), fill: C.blue, rx: 2 }, svg);
     }
+    hoverWeek(el("rect", { x: x - 1, y: T, width: slot, height: H - T - B + 8, class: "band", "data-week": i }, svg), box, i);
   });
   const med = median(valid.map(w => w.min));
   el("line", { x1: L, x2: W - R, y1: y(med), y2: y(med), stroke: C.ink, "stroke-dasharray": "6 5", "stroke-width": 1.5 }, svg);
@@ -224,10 +272,8 @@ function drawWeeklyRec(key) {
   DATA.weeks.forEach((w, i) => { if (w[key] === null) { pen = "M"; return; } d += `${pen}${x(i)},${y(w[key])} `; pen = "L"; });
   el("path", { d, fill: "none", stroke: C.blue, "stroke-width": 2 }, svg);
   DATA.weeks.forEach((w, i) => {
-    if (w[key] === null) return;
-    el("circle", { cx: x(i), cy: y(w[key]), r: 3, fill: C.blue }, svg);
-    const hit = el("rect", { x: x(i) - slot / 2, y: T, width: slot, height: H - T - B, fill: "transparent" }, svg);
-    hover(hit, box, `${w.week} 起：<b>${w[key]} ${unit}</b>`);
+    if (w[key] !== null) el("circle", { cx: x(i), cy: y(w[key]), r: 3, fill: C.blue }, svg);
+    hoverWeek(el("rect", { x: x(i) - slot / 2, y: T, width: slot, height: H - T - B, class: "band", "data-week": i }, svg), box, i);
   });
   for (let m = 1; m <= 12; m++) {
     const i = DATA.weeks.findIndex(w => new Date(w.week).getTime() + 6 * 864e5 >= new Date(`2023-${String(m).padStart(2, "0")}-01`).getTime());
@@ -292,6 +338,120 @@ buttons("recInd", [["靜止心率(次/分)", "靜止心率（次/分）"], ["睡
 const thr = [...new Set(DATA.recovery.map(r => r["門檻"]))];
 buttons("recThr", thr.map(t => [t, `門檻：${t}（≥ ${DATA.recovery.find(r => r["門檻"] === t)["門檻心率"]} 次/分）`]), recThr, k => { recThr = k; drawRecovery(); });
 drawRecovery();
+
+// 關係：資料列查詢（數字一律取自分析結果，不在頁面上重算）
+const OUT = { sleep: "睡眠時數(小時)", rhr: "靜止心率(次/分)" };
+function rel(train, out, method) {
+  const r = DATA.relations.find(r => r["訓練指標"] === train && r["恢復指標"] === OUT[out] && r["方法"] === method);
+  return { v: +r["估計值"], lo: +r["95%下限"], hi: +r["95%上限"], text: r["估計值"], n: r.n };
+}
+const crosses = r => r.lo <= 0 && r.hi >= 0;
+
+// 每週散布圖
+let scInd = "sleep", scHalf = "all";
+const isFirstHalf = w => w.week.slice(0, 7) < "2023-07";
+function drawScatter() {
+  const box = document.getElementById("scatter"); box.querySelectorAll("svg").forEach(s => s.remove());
+  const [name, unit] = WEEKLY[scInd], W = 960, H = 380, L = 60, R = 20, T = 16, B = 50;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `每週運動分鐘與${name}散布圖` }, box);
+  const pts = DATA.weeks.map((w, i) => ({ w, i })).filter(p => p.w.min !== null && p.w[scInd] !== null);
+  const step = scInd === "sleep" ? 1 : 5, vals = pts.map(p => p.w[scInd]);
+  const lo = Math.floor(Math.min(...vals) / step) * step, hi = niceMax(Math.max(...vals), step), xMax = niceMax(Math.max(...pts.map(p => p.w.min)), 50);
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo)), x = v => L + (W - L - R) * v / xMax;
+  axisY(svg, L, W - R, y, lo, hi, step);
+  for (let v = 0; v <= xMax; v += 50) el("text", { x: x(v), y: H - B + 18, "font-size": 12, "text-anchor": "middle", fill: C.muted }, svg, v);
+  el("text", { x: (L + W - R) / 2, y: H - 8, "font-size": 13, "text-anchor": "middle", fill: C.ink }, svg, "每週運動分鐘 →");
+  el("text", { x: 16, y: (T + H - B) / 2, "font-size": 13, "text-anchor": "middle", fill: C.ink, transform: `rotate(-90 16 ${(T + H - B) / 2})` }, svg, `${name}（${unit}）`);
+  const shown = pts.filter(p => scHalf === "all" || (scHalf === "h1") === isFirstHalf(p.w));
+  shown.forEach(({ w, i }) => {
+    const c = el("circle", { cx: x(w.min), cy: y(w[scInd]), r: 7, class: "dot", "data-week": i, fill: isFirstHalf(w) ? C.blue : C.orange, "fill-opacity": .75 }, svg);
+    hoverWeek(c, box, i);
+  });
+  const r = rel("週平均運動分鐘", scInd, "Spearman(同一週)");
+  document.getElementById("scSay").textContent = scHalf !== "all"
+    ? `目前只顯示${scHalf === "h1" ? "上" : "下"}半年的 ${shown.length} 週。和另一半年切換比較，可以看到兩群點的位置不同。`
+    : `全年 ${shown.length} 週的相關是 ${r.text}：` + (crosses(r) ? "區間跨過 0，看不出關係。" : "運動多的週，稍微睡得多一點，但點很分散，關係不強。注意藍點（上半年）偏右上、橘點（下半年）偏左下：是兩段時間本來就不同，讓全年看起來有關係。");
+}
+buttons("scInd", [["sleep", "看睡眠"], ["rhr", "看靜止心率"]], scInd, k => { scInd = k; drawScatter(); });
+buttons("scHalf", [["all", "全年"], ["h1", "只看上半年"], ["h2", "只看下半年"]], scHalf, k => { scHalf = k; drawScatter(); });
+drawScatter();
+
+// 關係強度互動圖
+let relInd = "sleep", relAdj = false, relNow = null, relTimer = 0, relDone = 0;
+function relRows() {
+  const day = relAdj ? "Spearman(隔天,扣除月平均)" : "Spearman(隔天)";
+  return [
+    ["當天運動 → 隔天", rel("當日運動分鐘", relInd, day)],
+    ["近 7 天運動 → 隔天", rel("近7日平均運動分鐘", relInd, day)],
+    ["整週運動 → 同一週", rel("週平均運動分鐘", relInd, "Spearman(同一週)")],
+  ];
+}
+function paintRel(vals, rows) {
+  const box = document.getElementById("relChart"); box.querySelectorAll("svg").forEach(s => s.remove());
+  const W = 960, H = 250, L = 190, R = 130, T = 10, B = 40, lo = -0.4, hi = 0.6;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `訓練量與${WEEKLY[relInd][0]}的相關係數` }, box);
+  const x = v => L + (W - L - R) * (v - lo) / (hi - lo);
+  for (let k = -4; k <= 6; k += 2) {
+    el("line", { x1: x(k / 10), x2: x(k / 10), y1: T, y2: H - B, stroke: C.grid }, svg);
+    el("text", { x: x(k / 10), y: H - B + 18, "font-size": 12, "text-anchor": "middle", fill: C.muted }, svg, k / 10);
+  }
+  el("line", { x1: x(0), x2: x(0), y1: T, y2: H - B, stroke: C.ink, "stroke-width": 2 }, svg);
+  el("text", { x: x(0), y: H - 4, "font-size": 13, "text-anchor": "middle", fill: C.ink }, svg, "0＝沒關係");
+  rows.forEach(([label, r], i) => {
+    const yy = T + (i + 0.5) * (H - T - B) / 3, v = vals[i], none = relAdj && i === 2;
+    const g = el("g", { opacity: none ? .3 : 1 }, svg), col = crosses(r) ? C.muted : C.blue;
+    el("text", { x: L - 14, y: yy + 5, "font-size": 15, "text-anchor": "end", fill: C.ink }, g, label);
+    el("line", { x1: x(v[1]), x2: x(v[2]), y1: yy, y2: yy, stroke: col, "stroke-width": 4, "stroke-linecap": "round" }, g);
+    el("circle", { cx: x(v[0]), cy: yy, r: 9, fill: col, stroke: "#fff", "stroke-width": 2 }, g);
+    el("text", { x: W - R + 14, y: yy + 6, "font-size": none ? 13 : 18, "font-weight": "bold", fill: col }, svg, none ? "沒有這個版本" : r.text);
+    hover(el("rect", { x: L, y: yy - 28, width: W - L - R, height: 56, fill: "transparent" }, svg), box,
+      none ? "整週比較沒有做扣掉月份的版本（一個月只有四週左右）" : `${label}：<b>${r.text}</b>（${r.lo}～${r.hi}，n=${r.n}）<br>${crosses(r) ? "區間碰到 0：不能算數" : "區間沒有碰到 0"}`);
+  });
+}
+function drawRel() {
+  const rows = relRows(), to = rows.map(([, r]) => [r.v, r.lo, r.hi]), from = relNow || to, t0 = performance.now();
+  const ms = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 700;
+  cancelAnimationFrame(relTimer); clearTimeout(relDone);
+  // 頁面在背景時動畫會暫停；時間到直接畫最終位置，避免圖和數字不一致
+  relDone = setTimeout(() => { cancelAnimationFrame(relTimer); relNow = to; paintRel(to, rows); }, ms + 100);
+  (function frame(now) {
+    const k = ms ? Math.min(1, Math.max(0, (now - t0) / ms)) : 1, e = k * (2 - k);
+    relNow = to.map((a, i) => a.map((v, j) => from[i][j] + (v - from[i][j]) * e));
+    paintRel(relNow, rows);
+    if (k < 1) relTimer = requestAnimationFrame(frame);
+  })(t0);
+  const [d, w7, wk] = rows.map(([, r]) => r);
+  document.getElementById("relSay").innerHTML = relInd === "sleep"
+    ? (relAdj ? `<b>扣掉月份後，當天（${d.text}）和近 7 天（${w7.text}）都碰到 0 線。</b>只比同一個月裡的日子，就看不出「運動多會睡得多」。`
+              : `<b>時間拉得越長，關係越明顯：</b>當天 ${d.text} → 近 7 天 ${w7.text} → 整週 ${wk.text}。這是運動讓我睡得多，還是年初、年底本來就不同？按「扣掉月份的影響」看看。`)
+    : (relAdj ? `當天出現很弱的 ${d.text}，近 7 天（${w7.text}）仍碰到 0 線。總共比了 12 次，偶爾一個沒碰到 0 可能只是巧合，<b>不當成發現</b>。`
+              : `<b>三條線都碰到 0：看不出運動量和靜止心率的關係。</b>`);
+}
+buttons("relInd", [["sleep", "睡眠"], ["rhr", "靜止心率"]], relInd, k => { relInd = k; drawRel(); });
+buttons("relAdj", [["raw", "全年一起比"], ["adj", "扣掉月份的影響"]], "raw", k => { relAdj = k === "adj"; drawRel(); });
+drawRel();
+
+// 課表試算
+(function () {
+  const $ = id => document.getElementById(id), med = median(valid.map(w => w.min)), top = 420;
+  const marks = [["下半年", half("2023-07", "2024-01")], ["全年", med], ["上半年", half("2023-01", "2023-07")]];
+  function update() {
+    const days = +$("cDays").value, min = +$("cMin").value, total = days * min, diff = Math.round((total / med - 1) * 100);
+    const reached = valid.filter(w => w.min >= total).length;
+    $("cDaysOut").textContent = `${days} 天`; $("cMinOut").textContent = `${min} 分`;
+    $("cTotal").textContent = `每週共 ${total} 分鐘`;
+    $("cCompare").textContent = `${diff === 0 ? "和 2023 年中位數" : `比 2023 年中位數 ${med} 分${diff > 0 ? "多" : "少"} ${Math.abs(diff)}%`}${diff === 0 ? `（${med} 分）差不多` : ""}；2023 年的 ${valid.length} 週裡，有 ${reached} 週達到這個量。`;
+    $("cBar").innerHTML = "";
+    const svg = el("svg", { viewBox: "0 0 960 90", role: "img", "aria-label": `試算總量 ${total} 分與 2023 年中位數比較` }, $("cBar")), x = v => 10 + 940 * v / top;
+    el("rect", { x: 10, y: 34, width: 940, height: 22, fill: "#eef3f3" }, svg);
+    el("rect", { x: 10, y: 34, width: x(total) - 10, height: 22, fill: C.blue }, svg);
+    marks.forEach(([name, v], i) => {
+      el("line", { x1: x(v), x2: x(v), y1: 28, y2: 62, stroke: C.ink, "stroke-width": 2 }, svg);
+      el("text", { x: x(v), y: i === 1 ? 20 : 78, "font-size": 13, "text-anchor": ["end", "middle", "start"][i], fill: C.ink }, svg, `${name}中位數 ${v}`);
+    });
+  }
+  $("cDays").oninput = $("cMin").oninput = update; update();
+})();
 
 // 關係表
 document.getElementById("relTable").innerHTML = "<table><tr><th>訓練指標</th><th>恢復指標</th><th>方法</th><th>n</th><th>估計值（95% 區間）</th></tr>" +
