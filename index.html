@@ -15,7 +15,10 @@
   h1 { margin:0 0 8px; font-size:30px; }
   h2 { font-size:22px; margin:40px 0 6px; }
   .sub { color:#bfd6d6; margin:0; }
-  .note { color:var(--ink2); font-size:14px; margin:4px 0 12px; }
+  .note { color:var(--ink2); font-size:15px; margin:4px 0 12px; }
+  details.how { font-size:14px; color:var(--ink2); margin:4px 0 8px; } details.how p { margin:0 0 8px; }
+  .words { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .words div { background:#fff; border:1px solid var(--line); padding:12px 14px; font-size:15px; } .words b { display:block; color:var(--teal); font-size:17px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-top:24px; }
   .tile { background:var(--panel); padding:16px 18px; }
   .tile b { display:block; font-size:32px; color:var(--teal); line-height:1.2; }
@@ -68,28 +71,42 @@
   <h2>結論先行</h2>
   <div class="callout">
     <ol style="margin:0;padding-left:1.2em">
-      <li><b>最明確的發現是訓練不規律</b>，下半年運動量明顯變少。</li>
-      <li><b>訓練量和隔天的睡眠、靜止心率，看不出明確關係</b>；運動多的週睡得較多，但大多來自月份之間的長期變化。</li>
-      <li><b>高強度後幾天恢復，樣本太少估不出來</b>：不是「沒有影響」，而是資料不足以分辨。</li>
+      <li><b>我的訓練不規律</b>：這是最明確的發現，而且下半年的運動量少了將近一半。</li>
+      <li><b>今天多運動，看不出隔天會明顯睡得更多，或靜止心率明顯改變</b>。運動多的那幾週確實睡得稍多，但主要是因為上半年兩樣都多、下半年兩樣都少。</li>
+      <li><b>高強度運動後要休息幾天，這份資料回答不了</b>：全年只有 17 次，次數太少。這不代表「沒有影響」。</li>
     </ol>
   </div>
 
+  <h2>看圖前，先認識四個詞</h2>
+  <div class="words">
+    <div><b>中位數</b>把所有週從少排到多，正中間那一週的數字。比平均更不受特別多或特別少的週影響。</div>
+    <div><b>缺值</b>沒戴錶或資料太少，不知道真正的數字。我留空白，不當成 0。</div>
+    <div><b>相關</b>兩件事會不會一起變。0 是沒關係，1 是完全一起變多，負數是一個變多、另一個變少。</div>
+    <div><b>95% 區間</b>圖上的橫線或直線，代表估計的誤差範圍。範圍碰到 0，就分不出有沒有關係。</div>
+  </div>
+
   <h2>每週運動分鐘</h2>
-  <p class="note">滑鼠移到某一週，會顯示那週的運動、睡眠、靜止心率，下面的圖也會同時標出同一週。週值＝有效日（配戴 ≥ 10 小時）平均 × 7；有效日少於 4 天為缺值（軸下灰色短線）。虛線為中位數。</p>
+  <p class="say" id="weeklySay"></p>
+  <p class="note"><b>怎麼看：</b>一根長條是一週，越高代表運動越多；虛線是全年的中位數，軸下的灰色短線是缺值。滑鼠移到某一週，會顯示那週的運動、睡眠、靜止心率，下面的圖也會同時標出同一週。</p>
+  <details class="how"><summary>怎麼算的</summary><p>只用戴錶 10 小時以上的日子，取每日平均再乘以 7，換算成完整一週。一週少於 4 個這樣的日子，就當成缺值。運動分鐘包含沒按運動紀錄的活動。</p></details>
   <div class="chart" id="weekly"></div>
 
   <h2>睡眠與靜止心率的每週變化</h2>
   <div class="controls" id="wkCtl"></div>
+  <p class="say" id="wkSay" aria-live="polite"></p>
   <p class="note" id="wkNote"></p>
   <div class="chart" id="weeklyRec"></div>
 
   <h2>每月平均</h2>
   <div class="controls" id="monthCtl"></div>
+  <p class="say" id="monthSay" aria-live="polite"></p>
   <p class="note" id="monthNote"></p>
   <div class="chart" id="monthly"></div>
 
   <h2>高強度運動後的變化</h2>
-  <p class="note">相對運動前 7 天平均的變化；點為平均、線段為 95% 區間。區間跨過 0（虛線）代表分不出有無變化。高強度門檻在看結果前決定。</p>
+  <p class="say" id="recSay" aria-live="polite"></p>
+  <p class="note"><b>怎麼看：</b>虛線 0 代表「和運動前 7 天的平均一樣」。點在虛線上方是變高，下方是變低；直線是誤差範圍，<b>碰到虛線就分不出有沒有變化</b>。往右是運動後第 1 天到第 7 天。</p>
+  <details class="how"><summary>「高強度」怎麼定的</summary><p>把有運動的日子按運動時的平均心率排序，心率最高的前三分之一算高強度。這個標準在看結果之前就決定。也可以切換成較寬的標準（中位數以上），看結論會不會改變。</p></details>
   <div class="controls" id="recInd"></div>
   <div class="controls" id="recThr"></div>
   <div class="legend"><span><i style="background:var(--blue)"></i>高強度</span><span><i style="background:var(--orange)"></i>其他運動日</span></div>
@@ -97,7 +114,7 @@
 
   <h2>訓練量與睡眠、靜止心率的關係</h2>
   <h3>先看每一週：運動多的週，睡得比較多嗎？</h3>
-  <p class="note">一個點代表一週。滑鼠移到點上，看是哪一週。縱軸不從 0 開始，以看清差異。</p>
+  <p class="note"><b>怎麼看：</b>一個點是一週。越往右，那週運動越多；越往上，睡眠或靜止心率的數字越大。滑鼠移到點上，可以看是哪一週。左邊的刻度不從 0 開始。</p>
   <div class="controls" id="scInd"></div>
   <div class="controls" id="scHalf"></div>
   <div class="legend"><span><i style="background:var(--blue)"></i>上半年</span><span><i style="background:var(--orange)"></i>下半年</span></div>
@@ -105,14 +122,16 @@
   <p class="say" id="scSay" aria-live="polite"></p>
 
   <h3>再看關係有多強：按「扣掉月份的影響」看看會怎麼變</h3>
-  <p class="note">點是相關係數：0 代表沒關係，越往右代表越會一起變多。橫線是 95% 區間；<b>碰到中間的 0 線就變灰色，代表不能算數</b>。「扣掉月份」是只比同一個月裡的日子，排除「年初和年底本來就不同」的影響。</p>
+  <p class="note"><b>怎麼看：</b>點越往右，代表運動多的時候另一項也越多；在 0 就是沒關係。橫線是誤差範圍，<b>碰到中間的 0 線就變灰色，代表分不出有沒有關係</b>。</p>
+  <details class="how"><summary>「扣掉月份的影響」是什麼意思</summary><p>夏天冰淇淋賣得多，溺水的人也多，但不是冰淇淋造成溺水，而是夏天讓兩件事一起變多。同樣地，我上半年運動和睡眠都多、下半年都少，放在一起看就像有關係。所以我把每天的數字減掉當月平均，只看同一個月裡，哪天比平常多、哪天比平常少。</p></details>
   <div class="controls" id="relInd"></div>
   <div class="controls" id="relAdj"></div>
   <div class="chart" id="relChart"></div>
   <p class="say" id="relSay" aria-live="polite"></p>
 
   <details open><summary>完整數字（12 項比較）</summary>
-  <p class="note">排名相關（Spearman），括號為 95% 區間（以 7 天為一塊重抽樣）。灰字＝區間跨過 0。</p>
+  <p class="note"><b>怎麼看：</b>先看最右邊的「白話」就好。灰字代表誤差範圍碰到 0，分不出有沒有關係。n 是拿來比較的資料筆數。</p>
+  <details class="how"><summary>怎麼算的</summary><p>Spearman 是先把數字換成名次再算相關，比較不受特別大或特別小的數字影響。括號是 95% 區間，用重抽樣 2000 次估計（每日資料一次抽連續 7 天，每週資料一次抽連續 4 週）。「隔天平均差」不是相關，而是有運動紀錄的隔天減掉其他日子的隔天。</p></details>
   <div id="relTable"></div>
   <p class="note" id="groups"></p>
   </details>
@@ -126,7 +145,7 @@
     <tr><td>每次運動都按下手錶的運動紀錄</td><td><span class="tag data">我的資料</span> 沒紀錄就無法分析</td></tr>
     <tr><td>是否減量，依自己的疲勞感受判斷</td><td>本專題不製作疲勞指標</td></tr>
   </table>
-  <p class="note">「一般原則」不是由本資料推出，使用前應查證來源。本頁不是醫療建議。</p>
+  <p class="note"><b>怎麼看：</b>「我的資料」是這份分析直接支持的；「一般原則」是常見的訓練觀念，這份資料沒有證明，使用前應再查證。本頁不是醫療建議。</p>
 
   <h3>課表試算</h3>
   <p class="note">拉動滑桿，看這樣的課表一週共幾分鐘，和 2023 年的自己比較。只是換算，不是訓練處方。</p>
@@ -228,6 +247,10 @@ const tiles = [
 document.getElementById("tiles").innerHTML = tiles.map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join("");
 
 // 每週運動分鐘
+{
+  const a = half("2023-01", "2023-07"), b = half("2023-07", "2024-01"), top = valid.reduce((x, y) => y.min > x.min ? y : x), low = valid.reduce((x, y) => y.min < x.min ? y : x);
+  document.getElementById("weeklySay").innerHTML = `<b>忽多忽少，下半年少了約 ${Math.round((1 - b / a) * 100)}%</b>。最多的一週有 ${Math.round(top.min)} 分鐘，最少只有 ${Math.round(low.min)} 分鐘；中位數從上半年的 ${a} 分降到下半年的 ${b} 分。`;
+}
 (function () {
   const box = document.getElementById("weekly"), W = 960, H = 320, L = 50, R = 70, T = 16, B = 36;
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "2023 年每週運動分鐘長條圖" }, box);
@@ -254,12 +277,16 @@ document.getElementById("tiles").innerHTML = tiles.map(([b, s]) => `<div class="
 
 // 睡眠與靜止心率的每週變化（與每週運動分鐘圖用同一條時間軸）
 const WEEKLY = {
-  sleep: ["睡眠時數", "小時", "每週平均睡眠（只算睡著）；一週少於 4 晚有紀錄為缺值，線段在該週斷開。縱軸從 0 開始。", 0, 2],
-  rhr: ["靜止心率", "次/分", "每週平均靜止心率；一週少於 4 天有紀錄為缺值，線段在該週斷開。縱軸不從 0 開始，以看清變化。", null, 5],
+  sleep: ["睡眠時數", "小時", "一個點是一週的平均，只算睡著的時間，不算躺著沒睡。線斷開的地方是缺值（該週少於 4 晚有紀錄）。", 0, 2],
+  rhr: ["靜止心率", "次/分", "一個點是一週的平均。靜止心率是休息時的心跳，由手錶估計。線斷開的地方是缺值（該週少於 4 天有紀錄）。左邊的刻度不從 0 開始，起伏看起來會比較大。", null, 5],
 };
 function drawWeeklyRec(key) {
   const [name, unit, note, base, step] = WEEKLY[key];
-  document.getElementById("wkNote").textContent = note;
+  document.getElementById("wkNote").innerHTML = "<b>怎麼看：</b>" + note;
+  const peak = DATA.weeks.filter(w => w[key] !== null).reduce((a, b) => (key === "sleep" ? b.sleep < a.sleep : b.rhr > a.rhr) ? b : a);
+  document.getElementById("wkSay").innerHTML = key === "sleep"
+    ? `<b>下半年睡得比較少</b>，最少的是 ${peak.week} 那週，平均每晚只睡 ${peak.sleep} 小時。`
+    : `<b>10 月底開始，靜止心率明顯變高</b>，最高的是 ${peak.week} 那週，平均每分鐘 ${peak.rhr} 下。原因無法從這份資料得知。`;
   const box = document.getElementById("weeklyRec"); box.querySelectorAll("svg").forEach(s => s.remove());
   const W = 960, H = 260, L = 50, R = 70, T = 16, B = 36, slot = (W - L - R) / DATA.weeks.length;
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `2023 年每週平均${name}` }, box);
@@ -285,13 +312,15 @@ drawWeeklyRec("rhr");
 
 // 每月平均
 const MONTH = {
-  sleep: ["睡眠時數", "小時", "睡眠：有睡眠紀錄的夜晚平均（只算睡著，不算臥床）。縱軸從 0 開始。", 0, 2],
-  rhr: ["靜止心率", "次/分", "靜止心率：Apple 估計值的月平均。縱軸不從 0 開始，以看清月份間差異。", null, 5],
-  exercise: ["每日運動分鐘", "分", "運動分鐘：配戴足夠日子的每日平均（含未按運動紀錄的活動）。縱軸從 0 開始。", 0, 5],
+  sleep: ["睡眠時數", "小時", "一個點是一個月的平均，只算有睡眠紀錄的夜晚。", 0, 2],
+  rhr: ["靜止心率", "次/分", "一個點是一個月的平均。左邊的刻度不從 0 開始，起伏看起來會比較大。", null, 5],
+  exercise: ["每日運動分鐘", "分", "一個點是一個月裡，平均每天的運動分鐘。只算戴錶 10 小時以上的日子，包含沒按運動紀錄的活動。", 0, 5],
 };
 function drawMonthly(key) {
   const [name, unit, note, base, step] = MONTH[key];
-  document.getElementById("monthNote").textContent = note;
+  document.getElementById("monthNote").innerHTML = "<b>怎麼看：</b>" + note;
+  const byV = DATA.months.filter(m => m[key][0] !== null).sort((a, b) => a[key][0] - b[key][0]), lowM = byV[0], topM = byV[byV.length - 1];
+  document.getElementById("monthSay").innerHTML = `<b>${name}</b>：最高是 ${topM.month} 月（${topM[key][0]} ${unit}），最低是 ${lowM.month} 月（${lowM[key][0]} ${unit}）。`;
   const box = document.getElementById("monthly"); box.querySelectorAll("svg").forEach(s => s.remove());
   const W = 960, H = 280, L = 50, R = 20, T = 16, B = 36;
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `2023 年每月平均${name}` }, box);
@@ -316,6 +345,10 @@ drawMonthly("sleep");
 // 恢復
 let recInd = "靜止心率(次/分)", recThr = "前三分之一";
 function drawRecovery() {
+  const high = DATA.recovery.filter(r => r["指標"] === recInd && r["門檻"] === recThr && r["組別"] === "高強度");
+  const clear = high.filter(r => +r["95%下限"] > 0 || +r["95%上限"] < 0).map(r => r["第幾天"]);
+  document.getElementById("recSay").innerHTML = `<b>看不出要幾天才恢復。</b>高強度運動後的 7 天裡，有 ${7 - clear.length} 天的藍線碰到 0。`
+    + (clear.length ? `第 ${clear.join("、")} 天沒碰到，但這裡同時比了很多項，偶爾出現一兩個可能只是巧合，不當成發現。` : "");
   const box = document.getElementById("recovery"); box.querySelectorAll("svg").forEach(s => s.remove());
   const W = 960, H = 300, L = 60, R = 20, T = 16, B = 40;
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `高強度後${recInd}變化` }, box);
@@ -454,12 +487,16 @@ drawRel();
 })();
 
 // 關係表
-document.getElementById("relTable").innerHTML = "<table><tr><th>訓練指標</th><th>恢復指標</th><th>方法</th><th>n</th><th>估計值（95% 區間）</th></tr>" +
+document.getElementById("relTable").innerHTML = "<table><tr><th>訓練指標</th><th>恢復指標</th><th>方法</th><th>n</th><th>估計值（95% 區間）</th><th>白話</th></tr>" +
   DATA.relations.map(r => {
-    const cross = +r["95%下限"] <= 0 && +r["95%上限"] >= 0;
-    return `<tr class="${cross ? "cross" : ""}"><td>${r["訓練指標"]}</td><td>${r["恢復指標"]}</td><td>${r["方法"]}</td><td class="num">${r.n}</td><td class="num">${r["估計值"]}（${r["95%下限"]}～${r["95%上限"]}）</td></tr>`;
+    const cross = +r["95%下限"] <= 0 && +r["95%上限"] >= 0, up = +r["估計值"] > 0;
+    const thing = r["恢復指標"].startsWith("睡眠") ? "睡眠" : "靜止心率";
+    const plain = r["方法"] === "隔天平均差" ? (+r["估計值"] === 0 ? "兩邊平均幾乎一樣" : `平均差 ${r["估計值"]} ${thing === "睡眠" ? "小時" : "次/分"}，分不出是不是巧合`)
+      : cross ? `看不出運動量和${thing}的關係` : `運動較多時，${thing}${up ? "稍高" : "稍低"}（關係弱）`;
+    return `<tr class="${cross ? "cross" : ""}"><td>${r["訓練指標"]}</td><td>${r["恢復指標"]}</td><td>${r["方法"]}</td><td class="num">${r.n}</td><td class="num">${r["估計值"]}（${r["95%下限"]}～${r["95%上限"]}）</td><td>${plain}</td></tr>`;
   }).join("") + "</table>";
-document.getElementById("groups").textContent = "比較基準（運動日 vs 其他日的隔天平均）：" + DATA.groups.join("；");
+const g = DATA.groups.map(t => [...t.matchAll(/([\d.]+) \(n=(\d+)\)/g)].map(m => [m[1], m[2]]));
+document.getElementById("groups").innerHTML = `<b>直接比平均：</b>有運動紀錄的隔天（${g[0][0][1]} 天）平均睡 ${g[0][0][0]} 小時，其他日子的隔天（${g[0][1][1]} 天）平均睡 ${g[0][1][0]} 小時；靜止心率分別是 ${g[1][0][0]} 和 ${g[1][1][0]} 次/分。`;
 </script>
 </body>
 </html>
